@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Gym Master</title>
+
+    <style>
+        .line-clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;  
+            overflow: hidden;
+        }
+
+        
+        iframe.goog-te-banner-frame, 
+        .goog-te-banner-frame, 
+        #goog-gt-tt, 
+        .goog-te-balloon-frame,
+        #google_translate_element { 
+            display: none !important; 
+            visibility: hidden !important; 
+        }
+        
+        body { 
+            top: 0px !important; 
+            position: static !important; 
+        }
+
+        .goog-text-highlight {
+            background-color: transparent !important;
+            box-shadow: none !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+
+    <div class="fixed top-4 right-4 z-[1000]">
+        <div id="google_translate_element"></div>
+        <button onclick="cambiarIdioma()" class="bg-white/90 backdrop-blur-md border border-slate-200 px-4 py-2 rounded-xl shadow-md hover:border-blue-500 transition-all flex items-center gap-2 group">
+            <span id="idioma-actual" class="font-black text-[10px] text-slate-700 uppercase tracking-widest">ES 🇪🇸</span>
+        </button>
+    </div>
+
+    <div class="max-w-7xl mx-auto p-4 md:p-10">
+        
+        <header class="flex flex-col lg:flex-row justify-between items-center mb-10 gap-6">
+            <div class="text-center lg:text-left">
+                <h1 class="text-3xl md:text-4xl font-black italic uppercase tracking-tighter">Gym <span class="text-blue-600">Master</span></h1>
+                <p class="text-slate-400 text-[10px] md:text-xs font-bold uppercase tracking-[0.2em]">
+                    {{ 'Mis Favoritos' if viendo_favoritos else '' }}
+                </p>
+            </div>
+            
+            <div class="flex flex-wrap justify-center items-center gap-3 w-full lg:w-auto">
+                <input type="text" id="buscador" onkeyup="filtrar()" placeholder="Buscar rutina..." 
+                    class="flex-grow md:flex-none p-4 rounded-2xl border-2 border-slate-200 outline-none focus:border-blue-500 w-full md:w-64 text-sm">
+                
+                <div class="flex gap-2">
+                    <a href="{{ url_for('main.ver_favoritos') if not viendo_favoritos else url_for('main.index') }}" 
+                        class="p-4 rounded-2xl border-2 shadow-sm transition {{ 'bg-pink-500 border-pink-500' if viendo_favoritos else 'bg-white border-slate-200' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 {{ 'text-white' if viendo_favoritos else 'text-pink-500' }}" fill="{{ 'currentColor' if viendo_favoritos else 'none' }}" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                    </a>
+
+                    {% if current_user.is_admin %}
+                    <a href="{{ url_for('main.crear') }}" class="bg-blue-600 text-white px-5 py-4 rounded-2xl font-bold uppercase text-xs flex items-center">Nueva</a>
+                    {% endif %}
+                    <a href="{{ url_for('auth.logout') }}" class="bg-slate-800 text-white p-4 rounded-2xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <section class="relative w-full h-[400px] md:h-[500px] rounded-[2.5rem] overflow-hidden mb-12 shadow-2xl">
+            {% if banner %}
+                <img src="{{ url_for('static', filename='uploads/' + banner.imagen) }}" class="w-full h-full object-cover" alt="Banner">
+                <div class="absolute inset-0 bg-black/40 flex items-center justify-center p-6 text-center">
+                    <h2 class="text-white text-3xl md:text-6xl font-black uppercase italic leading-tight drop-shadow-2xl max-w-4xl">
+                        {{ banner.frase }}
+                    </h2>
+                </div>
+            {% else %}
+                <div class="w-full h-full bg-slate-800 flex items-center justify-center">
+                    <p class="text-slate-500 uppercase font-bold tracking-widest">Configura tu banner en el panel de admin</p>
+                </div>
+            {% endif %}
+        </section>
+
+        {% if current_user.is_admin %}
+        <details class="mb-10 bg-white p-6 rounded-2xl border-2 border-dashed border-slate-200">
+            <summary class="cursor-pointer font-bold text-slate-500 uppercase text-xs tracking-widest">Configurar Banner de Inicio</summary>
+            <form action="{{ url_for('main.actualizar_banner') }}" method="POST" enctype="multipart/form-data" class="mt-4 flex flex-col md:flex-row gap-4">
+                <input type="text" name="frase" placeholder="Frase inspiradora..." class="flex-grow p-3 rounded-xl border border-slate-200 outline-none focus:border-blue-500 text-sm">
+                <input type="file" name="imagen_banner" class="text-xs">
+                <button type="submit" class="bg-blue-600 text-white px-6 py-3 rounded-xl font-bold uppercase text-[10px]">Actualizar Banner</button>
+            </form>
+        </details>
+        {% endif %}
+
+        {# --- SECCION: RUTINAS TOP --- #}
+        {% if planes_top and not viendo_favoritos %}
+        <section class="mb-20">
+            <div class="flex items-center gap-4 mb-8">
+                <h2 class="text-2xl md:text-3xl font-black text-slate-800 uppercase italic tracking-tighter">
+                    ⭐ <span class="text-blue-600">Top</span> Valoradas
+                </h2>
+                <div class="h-[1px] flex-grow bg-slate-200"></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {% for p in planes_top %}
+                <a href="{{ url_for('main.ver_plan', id=p.id) }}" class="group bg-white rounded-[2rem] overflow-hidden shadow-sm hover:shadow-xl transition-all border border-slate-100 flex flex-col">
+                    <div class="w-full aspect-video overflow-hidden bg-slate-200 relative">
+                        <img src="{{ url_for('static', filename='uploads/' + p.imagen_portada) }}" 
+                             class="w-full h-full object-fill transition-transform duration-700 group-hover:scale-110" 
+                             alt="{{ p.titulo }}">
+                        <div class="absolute top-4 right-4 bg-yellow-400 text-slate-900 px-3 py-1 rounded-full font-black text-[10px] shadow-md flex items-center gap-1">
+                            ★ {{ p.media_estrellas }}
+                        </div>
+                    </div>
+                    <div class="p-6 flex flex-col justify-between flex-grow">
+                        <h3 class="font-black text-slate-800 uppercase italic leading-tight text-lg mb-4 group-hover:text-blue-600 transition-colors line-clamp-2">
+                            {{ p.titulo }}
+                        </h3>
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-black uppercase text-blue-600 tracking-widest flex items-center gap-1 group-hover:translate-x-2 transition-transform">
+                                Ver Rutina →
+                            </span>
+                            <span class="text-slate-300 font-black italic text-xl opacity-20">#{{ loop.index }}</span>
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        {# --- SECCION: RESEÑAS DE LA PÁGINA --- #}
+        {% if not viendo_favoritos %}
+        <section class="mb-20 bg-slate-900 rounded-[3rem] p-8 md:p-16 text-white overflow-hidden relative">
+            <div class="absolute top-0 right-0 w-64 h-64 bg-blue-600/20 blur-[100px] -mr-32 -mt-32"></div>
+            
+            <div class="relative z-10">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-12 gap-6">
+                    <div class="text-center md:text-left">
+                        <h2 class="text-3xl md:text-5xl font-black uppercase italic tracking-tighter mb-2">Comunidad <span class="text-blue-400">Gym Master</span></h2>
+                        <p class="text-slate-400 text-xs font-bold uppercase tracking-widest">Lo que dicen nuestros atletas</p>
+                    </div>
+                    <div class="flex gap-4">
+                        {% if not current_user.is_admin %}
+                        <button onclick="document.getElementById('modalReseñaPagina').style.display='flex'" class="bg-white text-slate-900 px-8 py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-blue-400 hover:text-white transition shadow-xl">
+                            Opinar
+                        </button>
+                        {% endif %}
+                        {% if reseñas_pagina|length >= 4 %}
+                        <a href="{{ url_for('main.ver_todas_las_reseñas') }}" class="border border-white/20 px-8 py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-white/10 transition">
+                            Ver más
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {% for r in reseñas_pagina %}
+                    <div class="bg-white/5 backdrop-blur-md border border-white/10 p-6 rounded-3xl hover:bg-white/10 transition">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-[10px] font-black uppercase text-blue-400">{{ r.usuario.nombre }}</span>
+                            <div class="flex text-yellow-400 text-[8px]">
+                                {% for i in range(r.estrellas) %}★{% endfor %}
+                            </div>
+                        </div>
+                        <p class="text-sm italic text-slate-300 leading-relaxed">"{{ r.comentario }}"</p>
+                    </div>
+                    {% else %}
+                    <div class="col-span-full py-10 text-center text-slate-500 font-bold uppercase text-xs tracking-[0.3em]">
+                        Sé el primero en calificar nuestra plataforma
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <div class="py-12 md:py-16">
+            <div class="flex items-center justify-center gap-4 mb-2">
+                <div class="h-[2px] w-12 md:w-20 bg-slate-200"></div>
+                <h2 class="text-4xl md:text-6xl font-black text-slate-800 uppercase italic tracking-tighter text-center">
+                    <span class="text-blue-600">Rutinas</span>
+                </h2>
+                <div class="h-[2px] w-12 md:w-20 bg-slate-200"></div>
+            </div>
+        </div>
+
+        <div id="grid-planes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+            {% for p in planes %}
+            <div class="card-plan bg-white rounded-2xl overflow-hidden shadow-sm relative border border-slate-100 flex flex-col h-[500px] group transition hover:shadow-xl">                
+                
+                <div class="absolute top-4 right-4 z-20 bg-yellow-400 text-slate-900 px-3 py-1 rounded-full font-black text-[10px] shadow-md flex items-center gap-1">
+                    ★ {{ p.media_estrellas }}
+                </div>
+
+                <a href="{{ url_for('main.toggle_favorito', plan_id=p.id) }}" class="absolute top-4 left-4 z-20 p-2 rounded-full backdrop-blur-md transition {{ 'bg-pink-500 text-white' if p in current_user.planes_favoritos else 'bg-white/80 text-pink-500' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="{{ 'currentColor' if p in current_user.planes_favoritos else 'none' }}" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                    </svg>
+                </a>
+
+                <div class="w-full aspect-video overflow-hidden bg-slate-200">
+                    <img src="{{ url_for('static', filename='uploads/' + p.imagen_portada) }}" 
+                    class="w-full h-full object-fill transition duration-500 group-hover:scale-105"
+                    alt="{{ p.titulo }}">
+                </div>
+                
+                <div class="p-6 flex flex-col flex-grow">
+                    <h2 class="titulo-plan text-lg md:text-xl font-black text-slate-800 uppercase mb-3">{{ p.titulo }}</h2>
+                    
+                    <div class="text-slate-400 text-xs md:text-sm line-clamp-3 mb-6 leading-relaxed flex-grow">
+                        {% for s in p.secciones %}
+                            {{ s.contenido }}{% if not loop.last %} | {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <div class="mt-auto flex gap-2">
+                        <a href="{{ url_for('main.ver_plan', id=p.id) }}" class="flex-grow bg-slate-900 text-white text-center py-4 rounded-2xl font-bold uppercase text-xs tracking-[0.2em] transition hover:bg-blue-600">Ver Plan</a>
+                        
+                        {% if current_user.is_admin %}
+                        <a href="{{ url_for('main.eliminar', id=p.id) }}" 
+                        onclick="return confirm('¿Eliminar plan?')" 
+                        class="bg-red-100 text-red-600 p-4 rounded-2xl hover:bg-red-600 hover:text-white transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {# --- MODAL: NUEVA RESEÑA PAGINA --- #}
+    <div id="modalReseñaPagina" style="display:none;" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[2000] items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-[3rem] p-10 shadow-2xl relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-blue-600"></div>
+            <h2 class="text-2xl font-black uppercase italic mb-8">¿Qué te parece Gym Master?</h2>
+            <form action="{{ url_for('main.reseñar_pagina') }}" method="POST">
+                <div class="mb-6 text-left">
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-3 ml-2">Puntuación</label>
+                    <div class="grid grid-cols-5 gap-2">
+                        {% for i in range(5, 0, -1) %}
+                        <label class="cursor-pointer group">
+                            <input type="radio" name="estrellas" value="{{ i }}" class="hidden peer" required {% if i == 5 %}checked{% endif %}>
+                            <div class="aspect-square flex items-center justify-center rounded-2xl bg-slate-50 border-2 border-transparent peer-checked:border-blue-600 peer-checked:bg-blue-50 transition-all group-hover:bg-slate-100">
+                                <span class="text-lg font-black text-slate-400 peer-checked:text-blue-600">{{ i }}★</span>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="mb-8 text-left">
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-3 ml-2">Tu opinión</label>
+                    <textarea name="comentario" rows="4" class="w-full p-5 bg-slate-50 rounded-[2rem] outline-none border-2 border-transparent focus:border-blue-500 text-sm transition-all" placeholder="Cuéntanos qué te gusta o qué mejorarías..."></textarea>
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="flex-grow bg-slate-900 text-white py-5 rounded-[2rem] font-black uppercase text-xs tracking-widest hover:bg-blue-600 transition-all shadow-lg shadow-blue-100">Publicar</button>
+                    <button type="button" onclick="document.getElementById('modalReseñaPagina').style.display='none'" class="bg-slate-100 px-8 rounded-[2rem] font-black text-slate-400 uppercase text-xs hover:bg-red-50 hover:text-red-500 transition-all">X</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {# --- MODAL: TODAS LAS RESEÑAS --- #}
+    {% if viendo_todas_reseñas %}
+    <div class="fixed inset-0 bg-slate-900/90 backdrop-blur-xl z-[3000] flex flex-col p-6 md:p-20 overflow-y-auto">
+        <div class="max-w-4xl mx-auto w-full">
+            <div class="flex justify-between items-center mb-12">
+                <h2 class="text-3xl md:text-6xl font-black text-white uppercase italic tracking-tighter">Todas las <span class="text-blue-400">Reseñas</span></h2>
+                <a href="{{ url_for('main.index') }}" class="bg-white/10 text-white p-4 rounded-full hover:bg-white/20 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </a>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {% for r in reseñas_completas %}
+                <div class="bg-white/5 border border-white/10 p-8 rounded-[2.5rem]">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="font-black text-blue-400 uppercase text-xs">{{ r.usuario.nombre }}</span>
+                        <div class="text-yellow-400 text-xs">{% for i in range(r.estrellas) %}★{% endfor %}</div>
+                    </div>
+                    <p class="text-slate-300 italic leading-relaxed text-lg">"{{ r.comentario }}"</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {# --- FOOTER --- #}
+    <footer class="mt-20 border-t border-slate-200 pt-16 pb-10 px-4 md:px-12 bg-white">
+        <div class="max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-12 mb-16">
+                <div class="text-center md:text-left">
+                    <h4 class="text-xl font-black uppercase italic italic mb-6">Gym <span class="text-blue-600">Master</span></h4>
+                    <p class="text-slate-400 text-xs leading-relaxed max-w-xs mx-auto md:mx-0">Tu plataforma definitiva para el entrenamiento personalizado y seguimiento de rutinas de alto rendimiento.</p>
+                </div>
+                <div class="text-center">
+                    <h4 class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-6">Enlaces Rápidos</h4>
+                    <ul class="space-y-3 text-sm font-bold">
+                        <li><a href="{{ url_for('main.index') }}" class="hover:text-blue-600 transition">Inicio</a></li>
+                        <li><a href="{{ url_for('main.ver_favoritos') }}" class="hover:text-blue-600 transition">Mis Favoritos</a></li>
+                        <li><a href="#" class="hover:text-blue-600 transition">Contacto</a></li>
+                    </ul>
+                </div>
+                <div class="text-center md:text-right">
+                    <h4 class="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-6">Síguenos</h4>
+                    <div class="flex justify-center md:justify-end gap-4 mb-6">
+                        {% for r in redes %}
+                        <a href="{{ r.url }}" target="_blank" class="w-12 h-12 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-center hover:bg-blue-600 hover:text-white transition-all shadow-sm group">
+                            {% if r.nombre == 'Instagram' %}
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                            </svg>
+                            {% elif r.nombre == 'Twitter' %}
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.045 4.126H5.078z"/>
+                            </svg>
+                            {% elif r.nombre == 'Facebook' %}
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                            </svg>
+                            {% endif %}
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% if current_user.is_admin %}
+                    <button onclick="document.getElementById('modalEditarRedes').style.display='flex'" class="text-[10px] font-black uppercase text-blue-600 bg-blue-50 px-4 py-2 rounded-xl hover:bg-blue-600 hover:text-white transition-all ml-auto block">
+                        Editar Redes
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="text-center border-t border-slate-100 pt-10">
+                <p class="text-[10px] font-black text-slate-300 uppercase tracking-widest">© 2024 Gym Master - Todos los derechos reservados</p>
+            </div>
+        </div>
+    </footer>
+
+    {# --- MODAL: EDITAR REDES (ADMIN) --- #}
+    {% if current_user.is_admin %}
+    <div id="modalEditarRedes" style="display:none;" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[4000] items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-[3rem] p-10 shadow-2xl relative">
+            <h2 class="text-2xl font-black uppercase italic mb-8 text-slate-800">Enlaces de Redes</h2>
+            <form action="{{ url_for('main.actualizar_redes') }}" method="POST">
+                {% for r in redes %}
+                <div class="mb-5">
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-2 ml-2">{{ r.nombre }} URL</label>
+                    <input type="text" name="{{ r.nombre }}" value="{{ r.url }}" class="w-full p-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-blue-500 outline-none text-sm transition-all" placeholder="https://...">
+                </div>
+                {% endfor %}
+                <div class="flex gap-3 mt-8">
+                    <button type="submit" class="flex-grow bg-blue-600 text-white py-5 rounded-[2rem] font-black uppercase text-xs tracking-widest hover:bg-slate-900 transition-all">Guardar Cambios</button>
+                    <button type="button" onclick="document.getElementById('modalEditarRedes').style.display='none'" class="bg-slate-100 px-8 rounded-[2rem] font-black text-slate-400 uppercase text-xs hover:bg-red-50 hover:text-red-500 transition-all">X</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        function filtrar() {
+            let val = document.getElementById('buscador').value.toLowerCase();
+            let cards = document.getElementsByClassName('card-plan');
+            for(let c of cards) {
+                let txt = c.querySelector('.titulo-plan').innerText.toLowerCase();
+                c.style.display = txt.includes(val) ? "" : "none";
+            }
+        }
+
+        // --- traduccion ---
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({
+                pageLanguage: 'es',
+                includedLanguages: 'en,es',
+                autoDisplay: false
+            }, 'google_translate_element');
+        }
+
+        function cambiarIdioma() {
+            let currentLang = document.cookie.includes('/es/en') ? 'es' : 'en';
+            let btnTexto = document.getElementById('idioma-actual');
+
+            
+            document.cookie = "googtrans=/es/" + currentLang + "; path=/";
+            document.cookie = "googtrans=/es/" + currentLang + "; domain=" + window.location.hostname + "; path=/";
+
+            
+            btnTexto.innerHTML = currentLang === 'en' ? "EN 🇺🇸" : "ES 🇪🇸";
+            location.reload();
+        }
+    </script>
+    <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>

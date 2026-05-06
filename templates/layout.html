@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Gym Master</title>
+    <style>
+        /* Ocultar basura de Google Translate */
+        .goog-te-banner-frame.skiptranslate, .goog-te-gadget-icon { display: none !important; }
+        body { top: 0px !important; }
+        #google_translate_element { display: none !important; }
+        .goog-te-menu-value { display: none !important; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+
+    <div class="fixed top-4 right-4 z-[1000]">
+        <div id="google_translate_element"></div>
+        <button onclick="cambiarIdioma()" class="bg-white/90 backdrop-blur-md border border-slate-200 px-4 py-2 rounded-xl shadow-md hover:border-blue-500 transition-all flex items-center gap-2">
+            <span id="idioma-actual" class="font-black text-[10px] text-slate-700">ES 🇪🇸</span>
+        </button>
+    </div>
+
+    {% block content %}{% endblock %}
+
+    <script type="text/javascript">
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({
+                pageLanguage: 'es',
+                includedLanguages: 'en,es',
+                autoDisplay: false
+            }, 'google_translate_element');
+        }
+
+        function cambiarIdioma() {
+            var el = document.querySelector('.goog-te-combo');
+            var btnTexto = document.getElementById('idioma-actual');
+            if (el) {
+                if (el.value === 'es') {
+                    el.value = 'en';
+                    btnTexto.innerHTML = "EN 🇺🇸";
+                } else {
+                    el.value = 'es';
+                    btnTexto.innerHTML = "ES 🇪🇸";
+                }
+                el.dispatchEvent(new Event('change'));
+            }
+        }
+    </script>
+    <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
